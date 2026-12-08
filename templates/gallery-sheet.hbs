@@ -2,7 +2,7 @@
   <p class="notes">{{localize "TOKEN_HOVER_ART.Gallery.Hint"}}</p>
 
   <section class="tha-library-toolbar">
-    <div class="form-group"><label><i class="fas fa-folder"></i> Gallery folders</label><div class="form-fields"><select name="libraryFilter" aria-label="Gallery folder">{{#each libraryFilters}}<option value="{{id}}" {{#if selected}}selected{{/if}}>{{name}} ({{count}})</option>{{/each}}</select></div></div>
+    <div class="tha-library-label"><i class="fas fa-folder"></i> Gallery folders</div><nav class="tha-folder-tabs" aria-label="Hover art folders">{{#each libraryFilters}}<button type="button" class="tha-folder-tab {{#if selected}}active{{/if}}" data-library-tab="{{id}}" aria-pressed="{{#if selected}}true{{else}}false{{/if}}" title="{{name}} ({{count}})"><i class="fas fa-folder" aria-hidden="true"></i><span>{{name}}</span><small>{{count}}</small></button>{{/each}}</nav>
     {{#if editable}}<div class="form-group"><label>Folder name</label><div class="form-fields"><input name="libraryName" type="text" maxlength="80" placeholder="New folder name" value="{{libraryName}}"><button type="button" data-action="library-create" title="Create folder"><i class="fas fa-folder-plus"></i> New</button>{{#if librarySelected}}<button type="button" data-action="library-rename" title="Rename selected folder"><i class="fas fa-pen"></i></button><button type="button" data-action="library-delete" title="Delete selected folder"><i class="fas fa-trash"></i></button>{{/if}}</div></div>{{/if}}
     <p class="hint">Organize art in virtual folders. Choose a destination under any image. Files stay where they are.</p>
   </section>

@@ -6,6 +6,7 @@ import {
 import { HoverArtGallery } from "./native-gallery.mjs";
 import { getCompiledTemplate, getHookElement } from "./compat.mjs";
 import {ALL,folderOptions,validFilter,inFolder,folderOf} from "./library-folders.mjs";
+import {bindFolderTabs} from "./folder-tabs.mjs";
 
 /**
  * Foundry scales the Token HUD with the canvas. Leave the button in the HUD,
@@ -78,9 +79,24 @@ export function onRenderTokenHUD(hud, html) {
     const action = event.target.closest("[data-tha-action]");
     if (action && floating.contains(action)) void runAction(token, actor, action);
   });
-  floating.querySelector('[name="thaHudFolder"]')?.addEventListener("change",event=>{
-    folderFilter=validFilter(getLibraryFolders(actor),event.currentTarget.value);
-    tokenHUD?.render();
+  bindFolderTabs(floating,id=>{
+    const next=validFilter(getLibraryFolders(actor),id);
+    if(next===folderFilter)return;
+    folderFilter=next;
+    // Replace only the floating palette's contents; the core Token HUD stays open.
+    const currentPaths=getGallery(actor),currentLibrary=getLibraryFolders(actor),selection=getSelectedArt(token.document);
+    const markup=paletteTemplate({open:true,isGM:game.user.isGM,canManage:canManageGallery(actor),secret:isSecret(token.document),hasSelection:!!selection,size:sizeSetting(),libraryFilters:folderOptions(currentLibrary,currentPaths,folderFilter),hasLibraryFolders:currentLibrary.folders.length>0,images:currentPaths.filter(path=>inFolder(currentLibrary,path,folderFilter)).map(path=>({path,isVideo:isVideo(path),active:path===selection}))});
+    const tmp=document.createElement("template");tmp.innerHTML=markup.trim();
+    const nextGrid=tmp.content.querySelector(".tha-palette-grid");
+    const grid=floating.querySelector(".tha-palette-grid");
+    if(nextGrid&&grid)grid.replaceWith(nextGrid);
+    const oldEmpty=floating.querySelector(".tha-palette-empty"),newEmpty=tmp.content.querySelector(".tha-palette-empty");
+    oldEmpty?.remove();if(newEmpty)floating.querySelector(".tha-palette-resize")?.before(newEmpty);
+    for(const b of floating.querySelectorAll("button[data-library-tab]")){
+      const active=b.dataset.libraryTab===folderFilter;
+      b.classList.toggle("active",active);b.setAttribute("aria-pressed",String(active));
+    }
+    positionPalette();
   });
   enableResize(floating);
   if (openToken === token) {
@@ -174,7 +190,7 @@ function positionPalette() {
   const availableWidth = Math.max(180, window.innerWidth - 2 * EDGE);
   const availableHeight = Math.max(160, window.innerHeight - 2 * EDGE);
   const width = Math.min(size.width, availableWidth);
-  const extra=panel.querySelector('.tha-hud-folder')?32:0;
+  const extra=panel.querySelector('.tha-hud-folder')?44:0;
   const menuHeight = Math.min(size.height + 58 + extra, availableHeight);
   panel.style.setProperty("--tha-palette-width", width + "px");
   panel.style.setProperty("--tha-palette-height", Math.max(80,Math.min(size.height, availableHeight - 58 - extra)) + "px");

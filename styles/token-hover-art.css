@@ -166,8 +166,8 @@
   width: var(--tha-palette-width, 350px);
   max-width: calc(100vw - 16px);
   padding: 10px;
-  color: var(--color-text-primary, #f4f0e8);
-  background: rgba(23, 23, 27, .97);
+  color: #f4f0e8;
+  background: #17171b;
   border: 1px solid rgba(190, 170, 128, .55);
   border-radius: 9px;
   box-shadow: 0 8px 28px rgba(0, 0, 0, .75);
@@ -196,7 +196,7 @@
   width: 30px;
   height: 28px;
   border-radius: 5px;
-  color: var(--color-text-secondary, #aaa);
+  color: #e4ded2;
   cursor: pointer;
 }
 .tha-floating-palette .tha-palette-button:hover,
@@ -772,3 +772,18 @@
 .token-hover-art .tha-library-move select {width:100%;min-width:0;font-size:11px;}
 .tha-floating-palette .tha-hud-folder {padding:3px 6px;flex-shrink:0;}
 .tha-floating-palette .tha-hud-folder select {width:100%;min-width:0;height:26px;pointer-events:auto;font-size:12px;}
+
+/* v0.5.7: floating HUD always has a dark surface, regardless of the Foundry app theme. */
+.tha-floating-palette .tha-palette-title,.tha-floating-palette .tha-palette-empty,.tha-floating-palette .tha-choice-none {color:#f4f0e8;}
+.tha-floating-palette .tha-palette-button,.tha-floating-palette .tha-palette-button i {color:#e4ded2;}
+.tha-floating-palette .tha-choice {opacity:1;}
+.tha-floating-palette .tha-hud-folder {padding:0 0 6px;min-width:0;}
+.tha-folder-tabs {display:flex;flex-flow:row nowrap;align-items:center;gap:5px;max-width:100%;min-width:0;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin;padding:2px 2px 5px;box-sizing:border-box;position:relative;}
+.tha-folder-tabs > button.tha-folder-tab {display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;gap:5px;width:auto;min-width:0;max-width:220px;height:29px;min-height:29px;padding:3px 8px;white-space:nowrap;line-height:1.2;font-size:12px;cursor:pointer;pointer-events:auto;border-radius:4px;box-sizing:border-box;}
+.tha-folder-tab > span {overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.tha-folder-tab > small {font-size:10px;opacity:.8;}
+.tha-floating-palette .tha-folder-tabs > button.tha-folder-tab {background:#303137;color:#f5f2eb;border:1px solid #6b6b72;box-shadow:none;text-shadow:none;}
+.tha-floating-palette .tha-folder-tabs > button.tha-folder-tab:hover,.tha-floating-palette .tha-folder-tabs > button.tha-folder-tab:focus-visible {background:#484951;border-color:#ffc86e;color:#fff;}
+.tha-floating-palette .tha-folder-tabs > button.tha-folder-tab.active {background:#694821;color:#fff3d4;border-color:#ffc86e;font-weight:700;}
+.token-hover-art .tha-library-label {font-weight:600;margin-bottom:3px;}
+.token-hover-art .tha-folder-tabs > button.tha-folder-tab.active {outline:2px solid var(--color-border-highlight,#d78b30);outline-offset:-2px;font-weight:700;}

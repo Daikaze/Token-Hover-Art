@@ -179,3 +179,6 @@ the author gets credit.
 
 ## v0.5.6 — Gallery folders
 Owners (when Allow owners to manage galleries is enabled) and GMs can create, rename and delete up to 100 virtual folders per actor. Select a folder to filter the gallery; each image has a destination selector. Images added manually while a folder is selected are assigned to it. Imported folder-source images can also be organized without changing their physical source. Deleting a virtual folder returns images to Unfiled, leaving files, prototype defaults and selected token art unchanged. The token HUD has a folder filter. Existing images start Unfiled. Physical FilePicker folder sources and permissions are unchanged. Folder mutations are serialized within each client; concurrent edits by different owners may conflict. Runtime testing in Foundry v14 is still required.
+
+## v0.5.7 — Clickable folder tabs
+Gallery and token HUD folder selection use a horizontally scrollable row of native buttons. The HUD uses explicit light text on its fixed dark background and replaces only the image grid when a folder is clicked, without reopening the HUD. Per-image destination selectors remain in the manager. Saved folders, ownership, active hover art and source paths are unchanged. Runtime visual testing in Foundry v14 remains required.

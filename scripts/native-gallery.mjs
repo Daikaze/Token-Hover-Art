@@ -9,6 +9,7 @@ import {
 } from "./folder-sources.mjs";
 import { getFilePickerClass } from "./compat.mjs";
 import {ALL,folderOf,validFilter,inFolder,folderOptions} from "./library-folders.mjs";
+import {bindFolderTabs} from "./folder-tabs.mjs";
 
 
 /** Native V14 gallery; actor flags and permissions are unchanged. */
@@ -132,8 +133,10 @@ export class HoverArtGallery extends HandlebarsApplicationMixin(ApplicationV2) {
       scroll.addEventListener("scroll",()=>{this._scrollTop=scroll.scrollTop;},{passive:true});
     }
     if(!this.isEditable)return;
-    form.querySelector('[name="libraryFilter"]')?.addEventListener("change",event=>{
-      this._libraryFilter=validFilter(getLibraryFolders(this.document),event.currentTarget.value);
+    bindFolderTabs(form,id=>{
+      const next=validFilter(getLibraryFolders(this.document),id);
+      if(next===this._libraryFilter)return;
+      this._libraryFilter=next;
       this._scrollTop=0;void this.render({force:true}).catch(err=>ui.notifications.error(err.message));
     });
     for(const select of form.querySelectorAll("select[data-library-move]")){
