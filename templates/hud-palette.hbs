@@ -16,6 +16,7 @@
       </a>
       {{/if}}
     </header>
+    {{#if hasLibraryFolders}}<div class="tha-hud-folder"><select name="thaHudFolder" aria-label="Hover art folder">{{#each libraryFilters}}<option value="{{id}}" {{#if selected}}selected{{/if}}>{{name}} ({{count}})</option>{{/each}}</select></div>{{/if}}
     <div class="tha-palette-grid">
       <div class="tha-choice tha-choice-none {{#unless hasSelection}}active{{/unless}}" data-tha-action="clear"
            data-tooltip="TOKEN_HOVER_ART.HUD.None">

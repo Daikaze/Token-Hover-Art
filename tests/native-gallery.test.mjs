@@ -90,3 +90,13 @@ test("manifest + CSS isolate native application, preserving token HUD and indivi
   const display=readFileSync(new URL("../scripts/display-layout.mjs",import.meta.url),"utf8");
   assert.ok(display.includes("getCharacterKey(token)"));
 });
+
+test("folder filtering retains original image indexes and owner permission",async()=>{
+ const flags={images:["a.png","b.webp"],folders:[],libraryFoldersV1:{folders:[{id:"combat",name:"Combat"}],assignments:[{path:"b.webp",folder:"combat"}]}};
+ const owner={...actor,id:"owner1",getFlag:(_m,k)=>flags[k]??null,async setFlag(_m,k,v){flags[k]=v;}};
+ const {changeLibraryFolder}=await import("../scripts/hover-art-data.mjs");
+ const app=new HoverArtGallery(owner);app._libraryFilter="combat";
+ let data=await app._prepareContext({});assert.equal(data.manualImages.length,1);assert.equal(data.manualImages[0].index,1);
+ await changeLibraryFolder(owner,{type:"move",path:"b.webp",id:""});data=await app._prepareContext({});assert.equal(data.manualImages.length,0);
+ game.user.isGM=false;try{await assert.rejects(changeLibraryFolder(owner,{type:"delete",id:"combat"}),/permission denied/);}finally{game.user.isGM=true;}
+});

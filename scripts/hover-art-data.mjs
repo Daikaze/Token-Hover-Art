@@ -1,6 +1,7 @@
 import { MODULE_ID, FLAGS, SETTINGS } from "./constants.mjs";
 import { getSetting } from "./settings.mjs";
 import { hasVideoExtension } from "./compat.mjs";
+import {normalizeLibrary,editLibrary} from "./library-folders.mjs";
 
 /*
  * All reads and writes of module data go through this file.
@@ -229,4 +230,20 @@ export function setDefaultSecret(actor, secret) {
  */
 export function isVideo(path) {
   return hasVideoExtension(path);
+}
+
+// Logical per-actor folders, separate from physical FilePicker folder sources.
+const LIBRARY_FLAG="libraryFoldersV1";
+const libraryQueues=new Map();
+export function getLibraryFolders(actor){return normalizeLibrary(getBaseActor(actor)?.getFlag(MODULE_ID,LIBRARY_FLAG),getGallery(actor));}
+export function changeLibraryFolder(actor,action){
+ const base=getBaseActor(actor);
+ if(!canManageGallery(base))return Promise.reject(Error("Token Hover Art: permission denied"));
+ const key=base.uuid??base.id;
+ const task=(libraryQueues.get(key)??Promise.resolve()).catch(()=>{}).then(async()=>{
+   if(!canManageGallery(base))throw Error("Token Hover Art: permission denied");
+   const next=editLibrary(getLibraryFolders(base),getGallery(base),action);
+   await base.setFlag(MODULE_ID,LIBRARY_FLAG,next);return next;
+ });
+ libraryQueues.set(key,task);task.finally(()=>{if(libraryQueues.get(key)===task)libraryQueues.delete(key);}).catch(()=>{});return task;
 }

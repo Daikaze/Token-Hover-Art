@@ -3,7 +3,7 @@ import { registerSettings } from "./settings.mjs";
 import { addColorFields } from "./color-fields.mjs";
 import { getBaseActor, canManageGallery, hasModuleFlagChange } from "./hover-art-data.mjs";
 import { HoverArtGallery } from "./native-gallery.mjs";
-import { loadPaletteTemplate, onRenderTokenHUD, refreshTokenHUD, closeHoverArtPalette } from "./token-hud.mjs";
+import { loadPaletteTemplate, onRenderTokenHUD, refreshTokenHUD, closeHoverArtPalette, refreshGalleryHUD } from "./token-hud.mjs";
 import {
   activateMoveKey, onHoverToken, refreshTokenDisplay, onDeleteToken, preloadSceneArt, refreshDisplay, hideDisplay
 } from "./hover-display.mjs";
@@ -72,6 +72,7 @@ Hooks.on("updateActor", (actor, change) => {
   if (hasModuleFlagChange(change)
       || foundry.utils.hasProperty(change, "prototypeToken.flags.token-hover-art")) {
     HoverArtGallery.refreshIfOpen(actor);
+    refreshGalleryHUD(actor);
   }
 });
 

@@ -176,3 +176,6 @@ The color settings accept `#rrggbb` or `#rrggbbaa`; the last two digits are the 
 
 [MIT](LICENSE). You are free to use, change, and share the module. Keep the copyright notice in all copies, so that
 the author gets credit.
+
+## v0.5.6 — Gallery folders
+Owners (when Allow owners to manage galleries is enabled) and GMs can create, rename and delete up to 100 virtual folders per actor. Select a folder to filter the gallery; each image has a destination selector. Images added manually while a folder is selected are assigned to it. Imported folder-source images can also be organized without changing their physical source. Deleting a virtual folder returns images to Unfiled, leaving files, prototype defaults and selected token art unchanged. The token HUD has a folder filter. Existing images start Unfiled. Physical FilePicker folder sources and permissions are unchanged. Folder mutations are serialized within each client; concurrent edits by different owners may conflict. Runtime testing in Foundry v14 is still required.

@@ -1,10 +1,11 @@
 import { MODULE_ID, SETTINGS, TEMPLATES } from "./constants.mjs";
 import { getSetting } from "./settings.mjs";
 import {
-  getBaseActor, canManageGallery, getGallery, getSelectedArt, selectArt, clearArt, isSecret, setSecret, isVideo
+  getBaseActor, canManageGallery, getGallery, getSelectedArt, selectArt, clearArt, isSecret, setSecret, isVideo, getLibraryFolders
 } from "./hover-art-data.mjs";
 import { HoverArtGallery } from "./native-gallery.mjs";
 import { getCompiledTemplate, getHookElement } from "./compat.mjs";
+import {ALL,folderOptions,validFilter,inFolder,folderOf} from "./library-folders.mjs";
 
 /**
  * Foundry scales the Token HUD with the canvas. Leave the button in the HUD,
@@ -14,6 +15,7 @@ const LIMITS = Object.freeze({minWidth: 260, maxWidth: 700, minHeight: 160, maxH
 const GAP = 10, EDGE = 8;
 let paletteTemplate = null, tokenHUD = null, openToken = null;
 let panel = null, trigger = null, warned = false, pendingFrame = 0;
+let folderToken=null,folderFilter=ALL;
 
 export async function loadPaletteTemplate() {
   paletteTemplate = await getCompiledTemplate(TEMPLATES.HUD_PALETTE);
@@ -35,6 +37,9 @@ export function onRenderTokenHUD(hud, html) {
   if (openToken && openToken !== token) closePalette();
 
   const selected = getSelectedArt(token.document);
+  const library=getLibraryFolders(actor),paths=getGallery(actor);
+  if(folderToken!==token.document.uuid){folderToken=token.document.uuid;folderFilter=selected&&paths.includes(selected)?folderOf(library,selected):ALL;}
+  folderFilter=validFilter(library,folderFilter);
   const markup = paletteTemplate({
     open: openToken === token,
     isGM: game.user.isGM,
@@ -42,7 +47,8 @@ export function onRenderTokenHUD(hud, html) {
     secret: isSecret(token.document),
     hasSelection: !!selected,
     size: sizeSetting(),
-    images: getGallery(actor).map(path => ({path, isVideo: isVideo(path), active: path === selected}))
+    libraryFilters:folderOptions(library,paths,folderFilter),hasLibraryFolders:library.folders.length>0,
+    images: paths.filter(path=>inFolder(library,path,folderFilter)).map(path => ({path, isVideo: isVideo(path), active: path === selected}))
   });
   const holder = document.createElement("template");
   holder.innerHTML = markup.trim();
@@ -72,6 +78,10 @@ export function onRenderTokenHUD(hud, html) {
     const action = event.target.closest("[data-tha-action]");
     if (action && floating.contains(action)) void runAction(token, actor, action);
   });
+  floating.querySelector('[name="thaHudFolder"]')?.addEventListener("change",event=>{
+    folderFilter=validFilter(getLibraryFolders(actor),event.currentTarget.value);
+    tokenHUD?.render();
+  });
   enableResize(floating);
   if (openToken === token) {
     control.classList.add("active");
@@ -86,10 +96,14 @@ export function refreshTokenHUD(tokenDoc) {
 }
 
 /** Prevent floating DOM elements from surviving canvas teardown. */
+export function refreshGalleryHUD(actor){
+  if(openToken&&getBaseActor(openToken.actor)?.id===getBaseActor(actor)?.id)tokenHUD?.render();
+}
+
 export function closeHoverArtPalette() {
   closePalette();
   cleanupPanel();
-  tokenHUD = null;
+  tokenHUD = null;folderToken=null;folderFilter=ALL;
 }
 
 function sizeSetting() {
@@ -160,9 +174,10 @@ function positionPalette() {
   const availableWidth = Math.max(180, window.innerWidth - 2 * EDGE);
   const availableHeight = Math.max(160, window.innerHeight - 2 * EDGE);
   const width = Math.min(size.width, availableWidth);
-  const menuHeight = Math.min(size.height + 58, availableHeight);
+  const extra=panel.querySelector('.tha-hud-folder')?32:0;
+  const menuHeight = Math.min(size.height + 58 + extra, availableHeight);
   panel.style.setProperty("--tha-palette-width", width + "px");
-  panel.style.setProperty("--tha-palette-height", Math.min(size.height, availableHeight - 58) + "px");
+  panel.style.setProperty("--tha-palette-height", Math.max(80,Math.min(size.height, availableHeight - 58 - extra)) + "px");
   const leftSpace = rect.left - GAP - EDGE;
   const rightSpace = window.innerWidth - rect.right - GAP - EDGE;
   const x = leftSpace >= width || leftSpace >= rightSpace

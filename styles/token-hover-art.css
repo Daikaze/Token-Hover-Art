@@ -762,3 +762,13 @@
     grid-template-columns: repeat(auto-fill, minmax(90px, 1fr));
   }
 }
+
+/* Virtual folders: native fields, isolated to the module. */
+.token-hover-art .tha-library-toolbar {flex:0 0 auto;min-width:0;padding:6px;border:1px solid var(--color-border-light-primary,#7778);border-radius:4px;}
+.token-hover-art .tha-library-toolbar .form-fields {display:flex;flex-wrap:wrap;gap:4px;min-width:0;}
+.token-hover-art .tha-library-toolbar input,.token-hover-art .tha-library-toolbar select {flex:1 1 120px;min-width:0;}
+.token-hover-art .tha-library-toolbar button {flex:0 0 auto;min-width:30px;}
+.token-hover-art .tha-library-move {display:block;width:100%;min-width:0;}
+.token-hover-art .tha-library-move select {width:100%;min-width:0;font-size:11px;}
+.tha-floating-palette .tha-hud-folder {padding:3px 6px;flex-shrink:0;}
+.tha-floating-palette .tha-hud-folder select {width:100%;min-width:0;height:26px;pointer-events:auto;font-size:12px;}

@@ -2,17 +2,18 @@ import { MODULE_ID, SETTINGS, TEMPLATES } from "./constants.mjs";
 import { getSetting } from "./settings.mjs";
 import {
   getBaseActor, canManageGallery, getManualImages, setManualImages, getFolderSources, getDefaultArt, setDefaultArt,
-  clearDefaultArt, isDefaultSecret, setDefaultSecret, isVideo
+  clearDefaultArt, isDefaultSecret, setDefaultSecret, isVideo, getGallery, getLibraryFolders, changeLibraryFolder
 } from "./hover-art-data.mjs";
 import {
   canScanFolders, addFolderSource, setFolderFilter, removeFolderSource, rescanFolderSources
 } from "./folder-sources.mjs";
 import { getFilePickerClass } from "./compat.mjs";
+import {ALL,folderOf,validFilter,inFolder,folderOptions} from "./library-folders.mjs";
 
 
 /** Native V14 gallery; actor flags and permissions are unchanged. */
 const {ApplicationV2, HandlebarsApplicationMixin} = foundry.applications.api;
-const ACTIONS = ["browse","add-path","remove","move-left","move-right","default","browse-folder","add-folder","rescan-folders","remove-folder"];
+const ACTIONS = ["browse","add-path","remove","move-left","move-right","default","browse-folder","add-folder","rescan-folders","remove-folder","library-create","library-rename","library-delete"];
 export class HoverArtGallery extends HandlebarsApplicationMixin(ApplicationV2) {
   static #instances = new Map();
   static DEFAULT_OPTIONS = {
@@ -31,6 +32,7 @@ export class HoverArtGallery extends HandlebarsApplicationMixin(ApplicationV2) {
     super({...options,id:`token-hover-art-gallery-${baseActor.id}`});
     this._actor=baseActor;
     this._scrollTop=0;
+    this._libraryFilter=ALL;
   }
   get document(){return this._actor;}
   get form(){return this.element?.querySelector(".tha-gallery")??null;}
@@ -84,8 +86,13 @@ export class HoverArtGallery extends HandlebarsApplicationMixin(ApplicationV2) {
     const context=await super._prepareContext(options);
     const actor = this.document;
     const defaultArt = getDefaultArt(actor);
-    const toImage = path => ({path, isVideo: isVideo(path), isDefault: path === defaultArt});
+    const library=getLibraryFolders(actor),paths=getGallery(actor);
+    this._libraryFilter=validFilter(library,this._libraryFilter);
+    const filter=this._libraryFilter;
+    const visible=path=>inFolder(library,path,filter);
+    const toImage = path => ({path, isVideo:isVideo(path),isDefault:path===defaultArt,libraryOptions:folderOptions(library,paths,folderOf(library,path),false)});
     const manual = getManualImages(actor);
+    const selected=library.folders.find(f=>f.id===filter);
     return {
       ...context,
       editable: this.isEditable,
@@ -94,20 +101,22 @@ export class HoverArtGallery extends HandlebarsApplicationMixin(ApplicationV2) {
       canScan: this.isEditable && canScanFolders(),
       defaultFilter: getSetting(SETTINGS.DEFAULT_FILTER),
       defaultSecret: isDefaultSecret(actor),
+      libraryFilters:folderOptions(library,paths,filter),
+      librarySelected:!!selected,libraryName:selected?.name??"",
       manualImages: manual.map((path, index) => ({
         ...toImage(path),
         index,
         isFirst: index === 0,
         isLast: index === manual.length - 1
-      })),
+      })).filter(i=>visible(i.path)),
       folders: getFolderSources(actor).map((folder, index) => ({
         index,
         folder: folder.folder,
         source: folder.source,
         filter: folder.filter,
         count: folder.files.length,
-        images: folder.files.map(toImage)
-      }))
+        images: folder.files.filter(visible).map(toImage)
+      })).filter(f=>filter===ALL||f.images.length)
     };
   }
 
@@ -123,6 +132,18 @@ export class HoverArtGallery extends HandlebarsApplicationMixin(ApplicationV2) {
       scroll.addEventListener("scroll",()=>{this._scrollTop=scroll.scrollTop;},{passive:true});
     }
     if(!this.isEditable)return;
+    form.querySelector('[name="libraryFilter"]')?.addEventListener("change",event=>{
+      this._libraryFilter=validFilter(getLibraryFolders(this.document),event.currentTarget.value);
+      this._scrollTop=0;void this.render({force:true}).catch(err=>ui.notifications.error(err.message));
+    });
+    for(const select of form.querySelectorAll("select[data-library-move]")){
+      select.addEventListener("change",event=>{
+        const el=event.currentTarget,path=el.closest("[data-path]")?.dataset.path,id=el.value;
+        el.disabled=true;
+        void this.#runAction(event,async()=>{try{await changeLibraryFolder(this.document,{type:"move",path,id});}finally{el.disabled=false;}});
+      });
+    }
+    form.querySelector('[name="libraryName"]')?.addEventListener("keydown",event=>this.#onEnter(event,()=>this.#editLibrary("create")));
     form.querySelector('input[name="defaultSecret"]')?.addEventListener("change",event=>{
       void this.#runAction(event,()=>setDefaultSecret(this.document,event.currentTarget.checked));
     });
@@ -202,6 +223,9 @@ export class HoverArtGallery extends HandlebarsApplicationMixin(ApplicationV2) {
   async #onAction(button) {
     const index = Number(button.closest("[data-index]")?.dataset.index);
     switch ( button.dataset.action ) {
+      case "library-create": return this.#editLibrary("create");
+      case "library-rename": return this.#editLibrary("rename");
+      case "library-delete": return this.#editLibrary("delete");
       case "browse": return this.#browseImage();
       case "add-path": return this.#addImageFromField();
       case "remove": return this.#removeImage(index);
@@ -218,6 +242,21 @@ export class HoverArtGallery extends HandlebarsApplicationMixin(ApplicationV2) {
   /**
    * @param {Event} event  The change event of a folder filter input.
    */
+  async #editLibrary(type){
+    if(!this.isEditable)return;
+    const input=this.form?.elements.libraryName;
+    const name=input?.value.trim();
+    const id=type==="create"?foundry.utils.randomID():this._libraryFilter;
+    if(type!=="create"&&!getLibraryFolders(this.document).folders.some(f=>f.id===id))return;
+    if(type==="delete"&&!await foundry.applications.api.DialogV2.confirm({window:{title:"Delete gallery folder?"},content:"<p>Images will move to Unfiled. No files or hover selections will be deleted.</p>",rejectClose:false}))return;
+    // Set the filter before the Actor update triggers refreshIfOpen.
+    const previous=this._libraryFilter;
+    if(type==="create")this._libraryFilter=id;
+    if(type==="delete")this._libraryFilter="";
+    try{await changeLibraryFolder(this.document,{type,id,name});}
+    catch(error){this._libraryFilter=previous;throw error;}
+  }
+
   #onChangeFolderFilter(event) {
     const input = event.currentTarget;
     return setFolderFilter(this.document, Number(input.closest("[data-index]").dataset.index), input.value);
@@ -259,7 +298,9 @@ export class HoverArtGallery extends HandlebarsApplicationMixin(ApplicationV2) {
       ui.notifications.info("TOKEN_HOVER_ART.Gallery.AlreadyAdded", {localize: true});
       return;
     }
-    return setManualImages(this.document, [...images, path]);
+    const folder=validFilter(getLibraryFolders(this.document),this._libraryFilter);
+    await setManualImages(this.document,[...images,path]);
+    if(folder!==ALL&&folder!=="")await changeLibraryFolder(this.document,{type:"move",path,id:folder});
   }
 
   /**

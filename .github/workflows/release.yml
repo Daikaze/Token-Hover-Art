@@ -35,7 +35,7 @@ jobs:
       - name: Check JavaScript syntax
         run: |
           for file in scripts/*.mjs; do node --check "$file"; done
-      - name: Test NPC and PC size isolation
+      - name: Test gallery folders and display layout
         run: node --test tests/*.test.mjs
       - name: Validate manifest and build ZIP
         shell: bash
@@ -65,5 +65,5 @@ jobs:
             gh release create "${TAG}" module.json module.zip \
               --target "${GITHUB_SHA}" \
               --title "Token Hover Art ${TAG}" \
-              --notes "Foundry VTT v14: unscaled floating art gallery, uncropped portraits and screen-aware HUD positioning."
+              --notes "Foundry VTT v14: player-managed virtual gallery folders and HUD folder filtering."
           fi
