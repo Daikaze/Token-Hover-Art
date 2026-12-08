@@ -100,6 +100,9 @@ export function registerSettings(onDisplayChange) {
     requiresReload: true
   });
 
+  // One-time access repair for worlds upgraded from versions with owners disabled.
+  game.settings.register(MODULE_ID,"ownerAccessRevision",{scope:"world",config:false,type:Number,default:0});
+
   game.settings.register(MODULE_ID, SETTINGS.SHOW_NAME, {
     name: "TOKEN_HOVER_ART.Settings.ShowName.Name",
     hint: "TOKEN_HOVER_ART.Settings.ShowName.Hint",
@@ -199,4 +202,14 @@ function registerColor(key, i18nPrefix, onChange) {
     default: COLOR_DEFAULTS[key],
     onChange
   });
+}
+
+export async function enableOwnerAccessOnUpgrade(){
+ if(!game.user.isGM)return false;
+ const active=game.users?.activeGM;
+ if(active&&active.id!==game.user.id)return false;
+ if(game.settings.get(MODULE_ID,"ownerAccessRevision")>=1)return false;
+ if(!getSetting(SETTINGS.OWNERS_MANAGE_GALLERY))await game.settings.set(MODULE_ID,SETTINGS.OWNERS_MANAGE_GALLERY,true);
+ await game.settings.set(MODULE_ID,"ownerAccessRevision",1);
+ return true;
 }

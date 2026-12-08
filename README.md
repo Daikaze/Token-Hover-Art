@@ -182,3 +182,6 @@ Owners (when Allow owners to manage galleries is enabled) and GMs can create, re
 
 ## v0.5.7 — Clickable folder tabs
 Gallery and token HUD folder selection use a horizontally scrollable row of native buttons. The HUD uses explicit light text on its fixed dark background and replaces only the image grid when a folder is clicked, without reopening the HUD. Per-image destination selectors remain in the manager. Saved folders, ownership, active hover art and source paths are unchanged. Runtime visual testing in Foundry v14 remains required.
+
+## v0.5.8 — Player access repair
+On the first GM login after this update, owner gallery access is enabled once, including worlds that had disabled it. The GM can still turn it off later; the migration will not override that decision again. Players must have actual Foundry Owner permission on the base Actor, not simply access to view it. Native folder management needs no File Browser permission. Added a direct sheet-header shortcut for owner-accessible V1/V2 sheets, and a base Actor fallback for synthetic tokens. All writes still require permission; no Actor ownership or Foundry file permissions are modified. Existing art and folders remain unchanged.

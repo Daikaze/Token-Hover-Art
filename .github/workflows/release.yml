@@ -65,5 +65,5 @@ jobs:
             gh release create "${TAG}" module.json module.zip \
               --target "${GITHUB_SHA}" \
               --title "Token Hover Art ${TAG}" \
-              --notes "Foundry VTT v14: clickable folder tabs, improved HUD contrast and in-place gallery filtering."
+              --notes "Foundry VTT v14: player owner gallery access repair and direct sheet shortcut."
           fi

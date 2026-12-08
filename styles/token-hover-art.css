@@ -787,3 +787,6 @@
 .tha-floating-palette .tha-folder-tabs > button.tha-folder-tab.active {background:#694821;color:#fff3d4;border-color:#ffc86e;font-weight:700;}
 .token-hover-art .tha-library-label {font-weight:600;margin-bottom:3px;}
 .token-hover-art .tha-folder-tabs > button.tha-folder-tab.active {outline:2px solid var(--color-border-highlight,#d78b30);outline-offset:-2px;font-weight:700;}
+
+/* Owner sheet access stays visible even when the sheet hides its control menu. */
+.tha-owner-gallery-button {cursor:pointer;pointer-events:auto;flex-shrink:0;}

@@ -24,7 +24,9 @@ import {normalizeLibrary,editLibrary} from "./library-folders.mjs";
  */
 export function getBaseActor(actor) {
   if ( !actor ) return null;
-  return actor.isToken ? (actor.token?.baseActor ?? null) : actor;
+  if(!actor.isToken)return actor;
+  const token=actor.token?.document??actor.token;
+  return token?.baseActor??game.actors?.get(token?.actorId)??null;
 }
 
 /* -------------------------------------------- */
@@ -43,7 +45,21 @@ export function canManageGallery(actor) {
   const baseActor = getBaseActor(actor);
   if ( !baseActor || baseActor.pack ) return false;
   if ( game.user.isGM ) return true;
-  return baseActor.isOwner && getSetting(SETTINGS.OWNERS_MANAGE_GALLERY);
+  return ownsGalleryActor(baseActor) && getSetting(SETTINGS.OWNERS_MANAGE_GALLERY)===true;
+}
+
+/** Use the document's actual OWNER permission, not File Browser privileges or player role. */
+export function ownsGalleryActor(actor){
+  const base=getBaseActor(actor);
+  if(!base||base.pack)return false;
+  if(game.user.isGM)return true;
+  if(typeof base.testUserPermission==="function")return base.testUserPermission(game.user,"OWNER")===true;
+  return base.isOwner===true;
+}
+function requireGalleryActor(actor){
+  const base=getBaseActor(actor);
+  if(!canManageGallery(base))throw Error("Token Hover Art: you need Owner permission on this character and gallery access enabled.");
+  return base;
 }
 
 /**
@@ -81,7 +97,7 @@ export function getManualImages(actor) {
  */
 export function setManualImages(actor, paths) {
   const unique = [...new Set(paths.filter(p => typeof p === "string" && p.trim()))];
-  return getBaseActor(actor).setFlag(MODULE_ID, FLAGS.IMAGES, unique);
+  return requireGalleryActor(actor).setFlag(MODULE_ID, FLAGS.IMAGES, unique);
 }
 
 /**
@@ -100,7 +116,7 @@ export function getFolderSources(actor) {
  * @returns {Promise<Actor>}
  */
 export function setFolderSources(actor, folders) {
-  return getBaseActor(actor).setFlag(MODULE_ID, FLAGS.FOLDERS, folders);
+  return requireGalleryActor(actor).setFlag(MODULE_ID, FLAGS.FOLDERS, folders);
 }
 
 /* -------------------------------------------- */
@@ -191,7 +207,7 @@ export function getDefaultArt(actor) {
  * @returns {Promise<Actor>}
  */
 export function setDefaultArt(actor, path) {
-  return getBaseActor(actor).update({[`prototypeToken.flags.${MODULE_ID}.${FLAGS.SELECTED}`]: path});
+  return requireGalleryActor(actor).update({[`prototypeToken.flags.${MODULE_ID}.${FLAGS.SELECTED}`]: path});
 }
 
 /**
@@ -199,7 +215,7 @@ export function setDefaultArt(actor, path) {
  * @returns {Promise<Actor>}
  */
 export function clearDefaultArt(actor) {
-  return getBaseActor(actor).update({[`prototypeToken.flags.${MODULE_ID}.-=${FLAGS.SELECTED}`]: null});
+  return requireGalleryActor(actor).update({[`prototypeToken.flags.${MODULE_ID}.-=${FLAGS.SELECTED}`]: null});
 }
 
 /**
@@ -217,7 +233,7 @@ export function isDefaultSecret(actor) {
  * @returns {Promise<Actor>}
  */
 export function setDefaultSecret(actor, secret) {
-  return getBaseActor(actor).update({[`prototypeToken.flags.${MODULE_ID}.${FLAGS.SECRET}`]: secret});
+  return requireGalleryActor(actor).update({[`prototypeToken.flags.${MODULE_ID}.${FLAGS.SECRET}`]: secret});
 }
 
 /* -------------------------------------------- */

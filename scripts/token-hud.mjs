@@ -26,7 +26,7 @@ export function onRenderTokenHUD(hud, html) {
   tokenHUD = hud;
   const token = hud.object;
   const actor = getBaseActor(token?.actor);
-  if (!token || !actor || !paletteTemplate) return closePalette();
+  if (!token || !actor || !paletteTemplate || (!game.user.isGM && !token.document?.isOwner && !canManageGallery(actor))) return closePalette();
 
   const root = getHookElement(html);
   const column = root?.querySelector(".col.left") ?? root?.querySelector(".col-left");
@@ -237,7 +237,9 @@ async function runAction(token, actor, element) {
       case "select": await selectArt(tokenDoc, element.dataset.path); break;
       case "clear": await clearArt(tokenDoc); break;
       case "secret": await setSecret(tokenDoc, !isSecret(tokenDoc)); break;
-      case "manage": closePalette(); HoverArtGallery.open(actor); break;
+      case "manage":
+        if(!canManageGallery(actor)){ui.notifications.warn("Token Hover Art: gallery access requires Owner permission.");break;}
+        closePalette(); HoverArtGallery.open(actor); break;
     }
   } catch (error) {
     ui.notifications.error(error.message);

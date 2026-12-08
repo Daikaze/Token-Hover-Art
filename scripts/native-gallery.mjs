@@ -57,7 +57,7 @@ export class HoverArtGallery extends HandlebarsApplicationMixin(ApplicationV2) {
    * @returns {HoverArtGallery|null}
    */
   static open(actor) {
-    if ( !canManageGallery(actor) ) return null;
+    if ( !canManageGallery(actor) ) {globalThis.ui?.notifications?.warn?.("Token Hover Art: gallery access requires Owner permission and enabled owner gallery access.");return null;}
     const baseActor = getBaseActor(actor);
 
     let app=this.#instances.get(baseActor.id);

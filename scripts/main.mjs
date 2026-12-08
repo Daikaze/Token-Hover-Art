@@ -1,5 +1,5 @@
 import { TEMPLATES } from "./constants.mjs";
-import { registerSettings } from "./settings.mjs";
+import { registerSettings, enableOwnerAccessOnUpgrade } from "./settings.mjs";
 import { addColorFields } from "./color-fields.mjs";
 import { getBaseActor, canManageGallery, hasModuleFlagChange } from "./hover-art-data.mjs";
 import { HoverArtGallery } from "./native-gallery.mjs";
@@ -17,6 +17,9 @@ Hooks.once("init", () => {
 });
 
 Hooks.on("renderSettingsConfig", addColorFields);
+Hooks.once("ready",()=>{
+  void enableOwnerAccessOnUpgrade().catch(error=>console.error("token-hover-art | Owner access migration failed",error));
+});
 
 /* -------------------------------------------- */
 /*  Actor sheet button                          */
@@ -36,7 +39,7 @@ function getGalleryActor(sheetActor) {
  * canManageGallery). For an unlinked token, it opens the gallery of the base Actor.
  */
 Hooks.on("getActorSheetHeaderButtons", (sheet, buttons) => {
-  const actor = getGalleryActor(sheet.actor);
+  const actor = getGalleryActor(sheet.actor??sheet.document);
   if ( !actor ) return;
   buttons.unshift({
     label: "TOKEN_HOVER_ART.Gallery.Button",
@@ -51,7 +54,7 @@ Hooks.on("getActorSheetHeaderButtons", (sheet, buttons) => {
  * header controls hook, so the hook does nothing there.
  */
 Hooks.on("getHeaderControlsActorSheetV2", (sheet, controls) => {
-  const actor = getGalleryActor(sheet.actor);
+  const actor = getGalleryActor(sheet.actor??sheet.document);
   if ( !actor ) return;
   if (controls.some(control => control.action === "tokenHoverArtGallery")) return;
   controls.push({
@@ -61,6 +64,24 @@ Hooks.on("getHeaderControlsActorSheetV2", (sheet, controls) => {
     onClick: () => HoverArtGallery.open(actor)
   });
 });
+
+// Some third-party V2 sheets do not expose the header-controls hook to players.
+// Add a visible native button directly to the sheet frame as an independent entry point.
+export function addOwnerGalleryButton(sheet,html){
+  const actor=getGalleryActor(sheet.actor??sheet.document);
+  if(!actor)return;
+  const root=html?.querySelector?html:html?.[0]??sheet.element;
+  const header=root?.querySelector?.(".window-header");
+  if(!header||header.querySelector(".tha-owner-gallery-button"))return;
+  const b=document.createElement("button");
+  b.type="button";b.className="header-control icon fa-solid fa-images tha-owner-gallery-button";
+  b.title=game.i18n.localize("TOKEN_HOVER_ART.Gallery.Title");b.setAttribute("aria-label",b.title);
+  b.addEventListener("click",event=>{event.preventDefault();event.stopPropagation();if(canManageGallery(actor))HoverArtGallery.open(actor);});
+  const close=header.querySelector('[data-action="close"]');
+  if(close?.parentElement===header)header.insertBefore(b,close);else header.append(b);
+}
+Hooks.on("renderActorSheetV2",addOwnerGalleryButton);
+Hooks.on("renderActorSheet",addOwnerGalleryButton);
 
 /* -------------------------------------------- */
 /*  Token HUD and hover display                 */

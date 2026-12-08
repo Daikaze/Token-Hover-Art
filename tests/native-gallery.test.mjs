@@ -100,3 +100,27 @@ test("folder filtering retains original image indexes and owner permission",asyn
  await changeLibraryFolder(owner,{type:"move",path:"b.webp",id:""});data=await app._prepareContext({});assert.equal(data.manualImages.length,0);
  game.user.isGM=false;try{await assert.rejects(changeLibraryFolder(owner,{type:"delete",id:"combat"}),/permission denied/);}finally{game.user.isGM=true;}
 });
+
+test("real non-GM owner can open gallery and organize art without browse/upload permissions",async()=>{
+ const original=game.settings.get;game.user.isGM=false;game.settings.get=(_m,k)=>k==="ownersManageGallery"?true:k==="defaultFilter"?"*.png":false;
+ const flags={images:["a.png"],folders:[]};
+ const owned={...actor,id:"player1",isOwner:false,testUserPermission:(user,level)=>user===game.user&&level==="OWNER",getFlag:(_m,k)=>flags[k]??null,async setFlag(_m,k,v){flags[k]=v;}};
+ const {canManageGallery,changeLibraryFolder,getBaseActor}=await import("../scripts/hover-art-data.mjs");
+ try{
+  assert.equal(canManageGallery(owned),true);
+  const app=HoverArtGallery.open(owned);assert.ok(app);
+  const ctx=await app._prepareContext({});assert.equal(ctx.editable,true);assert.equal(ctx.canBrowse,false);assert.equal(ctx.canScan,false);
+  await changeLibraryFolder(owned,{type:"create",id:"combat",name:"Combat"});
+  await changeLibraryFolder(owned,{type:"move",id:"combat",path:"a.png"});
+  assert.equal(flags.libraryFoldersV1.assignments[0].folder,"combat");
+  const other={...owned,id:"other",testUserPermission:()=>false};
+  assert.equal(canManageGallery(other),false);await assert.rejects(changeLibraryFolder(other,{type:"create",id:"x",name:"X"}),/permission denied/);
+  game.actors=new Map([[owned.id,owned]]);const synthetic={isToken:true,token:{actorId:owned.id}};assert.equal(getBaseActor(synthetic),owned);assert.equal(canManageGallery(synthetic),true);
+ }finally{game.settings.get=original;game.user.isGM=true;delete game.actors;}
+});
+test("owner setting migration enables once and respects later GM opt-out",async()=>{
+ const {enableOwnerAccessOnUpgrade}=await import("../scripts/settings.mjs");
+ const original=game.settings;const values={ownersManageGallery:false,ownerAccessRevision:0};
+ game.settings={get:(_m,k)=>values[k],set:async(_m,k,v)=>{values[k]=v;}};
+ try{assert.equal(await enableOwnerAccessOnUpgrade(),true);assert.equal(values.ownersManageGallery,true);values.ownersManageGallery=false;assert.equal(await enableOwnerAccessOnUpgrade(),false);assert.equal(values.ownersManageGallery,false);}finally{game.settings=original;}
+});
